@@ -3057,13 +3057,13 @@ const $=i=>document.getElementById(i), V=i=>($(i)&&$(i).value||'').trim();
 const E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const F=(i,d)=>E(V(i)||d||'____________');
 const NAV=document.querySelector('#outputNavigation .tab-nav'), ALL=NAV.querySelector('[data-tab="all"]');
-[['nocL','NOC Letter'],['svcC','Service Certificate (Earlier School)']].forEach(([id,label])=>{
+[['nocE','NOC (Exam Only)'],['nocL','NOC (With Conditions)'],['svcC','Service Certificate (Earlier School)']].forEach(([id,label])=>{
  const p=document.createElement('div');p.className='paper doc-page';p.id=id;p.dataset.empty='1';p.style.display='none';
  p.innerHTML='<div class="lh-space" contenteditable="false" data-label="Blank space for school letter pad (not printed)" style="height:59mm"></div><div class="page-fit"><div class="page-body"></div></div>';
  $('doc9').parentNode.appendChild(p);
  const t=document.createElement('button');t.className='tab-btn';t.dataset.tab=id;t.textContent=label;t.style.cssText='background:#805ad5;color:#fff;display:none';t.onclick=()=>showTab(id,t);NAV.insertBefore(t,ALL);
  const ref=document.querySelector('[data-lh="doc9"]');
- if(ref){const l=document.createElement('label');l.innerHTML='<input type="checkbox" checked data-lh="'+id+'" onchange="toggleLH(this)">'+(id==='nocL'?'NOC':'Svc');ref.parentNode.after(l);}
+ if(ref){const l=document.createElement('label');l.innerHTML='<input type="checkbox" checked data-lh="'+id+'" onchange="toggleLH(this)">'+({nocE:'NOC-E',nocL:'NOC-C',svcC:'Svc'})[id];ref.parentNode.after(l);}
 });
 const cards=()=>[...document.querySelectorAll('[id^="prevName_"]')];
 window.scFill=function(){const s=$('scSchool'),cur=s.value;s.innerHTML='<option value="">Latest past school</option>'+cards().map(e=>'<option value="'+e.id.split('_')[1]+'">'+E(e.value||'Past school')+'</option>').join('')+'<option value="P">Present school (after release)</option>';s.value=cur;if(s.selectedIndex<0)s.value='';};
@@ -3080,12 +3080,13 @@ function build(){
  const at=V('adminType'), exam=V('selfNocExamRef'), cat=V('selfNocPostCategory');
  const lvl=cat==='SEC'?'Secondary (Classes IX–X)':cat==='HS'?'Higher Secondary (Classes XI–XII)':'Secondary (Classes IX–X) and Higher Secondary (Classes XI–XII)';
  const basis=(at==='ADMIN'?'Order No. '+F('selfNocOrderNo')+' of the Administrator':'Resolution No. '+F('selfNocOrderNo')+' of the '+body(at))+' dated '+F('nlResDate');
- put('nocL',exam?head('nlNo','nlDate','NO OBJECTION CERTIFICATE')+
+ const noc=full=>exam?head('nlNo','nlDate','NO OBJECTION CERTIFICATE')+
   '<p>On the basis of '+basis+', there is <strong>no objection</strong> to '+nm+', '+desg+' of '+sch+', P.O. '+F('poName')+', Dist. '+F('district')+' (approved vide Memo No. '+F('presentAppr')+'; serving since '+F('presentJoinDate')+'), appearing in the <strong>'+E(exam)+'</strong> for the post of Assistant Teacher, '+lvl+', for better prospects, as applicable.</p>'+
-  '<p>This certificate is issued on the following conditions:</p><ol><li>The normal duties of the school shall not be hampered, and leave, where required, shall be taken as per rules.</li><li>This certificate does not by itself amount to release from service. If selected, '+he+' shall apply separately for release through proper channel, enclosing the appointment / recommendation letter.</li><li>Release, and counting of past service and protection of pay, shall be governed by the Government rules and orders in force.</li></ol>'+
-  '<p>This certificate is issued on '+his+' application'+(V('selfNocAppDate')?' dated '+E(V('selfNocAppDate')):'')+'.</p>'+
+  (full?'<p>This certificate is issued on the following conditions:</p><ol><li>The normal duties of the school shall not be hampered, and leave, where required, shall be taken as per rules.</li><li>This certificate does not by itself amount to release from service. If selected, '+he+' shall apply separately for release through proper channel, enclosing the appointment / recommendation letter.</li><li>Release, and counting of past service and protection of pay, shall be governed by the Government rules and orders in force.</li></ol>'+
+  '<p>This certificate is issued on '+his+' application'+(V('selfNocAppDate')?' dated '+E(V('selfNocAppDate')):'')+'.</p>':'<p>This certificate is issued on '+his+' application'+(V('selfNocAppDate')?' dated '+E(V('selfNocAppDate')):'')+' only for the purpose of appearing in the said examination.</p>')+
   sign('', '___________________________<br><strong>'+(at==='ADMIN'?'Administrator':hoi+' &amp; Secretary')+'</strong><br>'+sch)+
-  '<p style="margin-top:20px">Copy to: '+nm+', '+desg+', for information.</p>':'');
+  '<p style="margin-top:20px">Copy to: '+nm+', '+desg+', for information.</p>':'';
+ put('nocE',noc(false));put('nocL',noc(true));
  let n=V('scSchool');if(!n){const c=cards();n=c.length?c[c.length-1].id.split('_')[1]:'P';}
  const P=n==='P', g=k=>V(k+'_'+n), ds=(P?'':g('prevPeriod')).match(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/g)||[];
  const from=E(V('scFrom')||(P?V('presentJoinDate'):ds[0])||'____________'), to=E(V('scTo')||(P?'':g('prevRelease')||ds[1])||'____________');
