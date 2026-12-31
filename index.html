@@ -2712,6 +2712,7 @@ async function listSaved(){
   }catch(e){}
 }
 fbAuth.onAuthStateChanged(()=>listSaved());
+window.pListSaved=listSaved;
 const origLoad=window.sbLoadTeacher;
 window.sbLoadTeacher=async function(){
   const v=sel.value;
@@ -3107,6 +3108,104 @@ function build(){
 }
 const og=window.generateAllDocuments;
 window.generateAllDocuments=function(){const r=og.apply(this,arguments);try{build();const a=document.querySelector('.tab-btn.active');if(a)showTab(a.dataset.tab,a);}catch(e){console.error(e);}return r;};
+})();
+</script>
+
+<style>
+.nr-box{border-radius:8px;border:1px solid;border-left-width:6px;padding:10px 14px;margin:10px 0}
+.nr-noc{background:#e6f1fb;border-color:#2b6cb0}
+.nr-rel{background:#fff4e0;border-color:#b7791f}
+.nr-box>h4{margin:0 0 4px;font-size:1rem;color:#1a365d}
+.nr-rel>h4{color:#744210}
+.nr-guide{font-size:.85rem;line-height:1.65;margin:0 0 10px;color:#2d3748;grid-column:1/-1}
+.nr-box details{margin-top:4px}
+.nr-box summary{cursor:pointer;font-size:.85rem;font-weight:600;margin-bottom:8px}
+h2.nr-noc{padding:8px 12px;border-radius:6px 6px 0 0;border-left:6px solid #2b6cb0;margin-bottom:0}
+.grid-3.nr-noc,p.nr-guide.nr-noc{background:#e6f1fb;padding:10px 14px;border-left:6px solid #2b6cb0;margin:0}
+#jlForm .form-group.nr-rel{background:#fff4e0;padding:6px 8px;border-radius:6px}
+#jlForm .nr-guide{background:#fff4e0;border-left:6px solid #b7791f;padding:8px 12px;border-radius:6px;margin:0}
+</style>
+<script>
+/* ===== ADD-ON: staff delete + simpler NOC / Release entry with Bengali guide ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const mk=(tag,cls,html)=>{const e=document.createElement(tag); if(cls)e.className=cls; if(html)e.innerHTML=html; return e;};
+const group=id=>{const e=$(id); return e&&e.closest('.form-group');};
+const move=(ids,to)=>ids.forEach(id=>{const g=group(id); if(g)to.appendChild(g);});
+function panel(type,title,guide){const b=mk('div','nr-box nr-'+type,'<h4>'+title+'</h4><p class="nr-guide">'+guide+'</p>'); const g=mk('div','grid-3'); b.appendChild(g); b.grid=g; return b;}
+function more(box,title,ids){const d=mk('details','', '<summary>'+title+'</summary>'), g=mk('div','grid-3'); d.appendChild(g); move(ids,g); box.appendChild(d);}
+
+/* ---- 1. Delete staff ---- */
+const sel=$('sbTeacher'), HKEY='pSuiteHiddenStaff';
+const hidden=()=>{try{return JSON.parse(localStorage.getItem(HKEY))||[];}catch(e){return [];}};
+const setHidden=a=>{try{localStorage.setItem(HKEY,JSON.stringify(a));}catch(e){}};
+const say=(t,c)=>{const m=$('cloudSaveMsg'); m.style.color=c||'#718096'; m.textContent=t;};
+const del=mk('button','btn','🗑 Delete staff'); del.type='button'; del.style.cssText='background:#c53030;color:#fff';
+const undo=mk('button','btn'); undo.type='button'; undo.style.cssText='background:#edf2f7;color:#2d3748';
+sel.parentNode.querySelector('[onclick="sbRefresh()"]').before(del,undo);
+function hide(){const h=hidden(); [...sel.options].forEach(o=>{if(h.includes(o.value))o.remove();});
+  undo.textContent='↩ Show hidden ('+h.length+')'; undo.style.display=h.length?'':'none';}
+new MutationObserver(hide).observe(sel,{childList:true,subtree:true}); hide();
+undo.onclick=()=>{setHidden([]); hide(); window.sbRefresh();};
+const key=s=>String(s||'').toLowerCase().replace(/\b(smt|sri|shri|sm|mr|mrs|miss|kumari|ms)\b\.?/g,' ').replace(/[^a-z0-9\u0980-\u09ff]+/g,'');
+del.onclick=async()=>{
+  const v=sel.value; if(!v){alert('আগে তালিকা থেকে কর্মীর নাম বেছে নিন।');return;}
+  const name=sel.options[sel.selectedIndex].textContent;
+  if(!v.startsWith('P::')){
+    if(!confirm(name+'\n\nএই নাম SB (ROPA) ডেটাবেস থেকে আসছে। এখানে শুধু এই ব্রাউজারের তালিকা থেকে সরানো হবে, SB ডেটাবেসের তথ্য মুছবে না।\nতালিকা থেকে সরাবেন?'))return;
+    setHidden(hidden().concat(v)); sel.value=''; hide(); say('তালিকা থেকে সরানো হল: '+name,'#2f855a'); return;
+  }
+  const u=fbAuth.currentUser; if(!u){say('আগে উপরের বার থেকে Sign in করুন।','#c53030');return;}
+  if(!confirm(name+'\n\nএই কর্মীর সেভ করা Form P রেকর্ড স্থায়ীভাবে মুছে ফেলবেন? এটি আর ফেরানো যাবে না।'))return;
+  try{
+    const q=await fbDb.collection(CLOUD_COLLECTION).where('createdBy','==',u.uid).get(), id=v.slice(3), k=key(name);
+    const hit=q.docs.filter(d=>d.id===id||(k&&key(d.data().label)===k));
+    await Promise.all(hit.map(d=>d.ref.delete()));
+    sel.value=''; if(window.pListSaved)await window.pListSaved(); say('মুছে ফেলা হল: '+name,'#2f855a');
+  }catch(e){say('মোছা গেল না: '+e.message,'#c53030');}
+};
+
+/* ---- 2. Past-school card: NOC box + Release box ---- */
+function tidyCard(card){
+  if(card.dataset.nr)return; card.dataset.nr='1';
+  const n=card.id.split('_')[1], f=k=>k+'_'+n, old=group(f('prevRelease')); if(!old)return;
+  const wrap=old.parentNode, head=wrap.previousElementSibling;
+  const noc=panel('noc','NOC / পরীক্ষায় বসার অনুমতি','আগের স্কুল যে আদেশে পরীক্ষায় বসা বা নতুন চাকরির আবেদনের অনুমতি দিয়েছিল, তার <b>নম্বর ও তারিখ</b> একবার লিখুন। যেমন: <b>3 dated 04.09.2008</b>। না থাকলে ফাঁকা রাখুন।');
+  const rel=panel('rel','Release / ছাড়পত্র','① ছাড়পত্রের রেজোলিউশন বা আদেশের <b>নম্বর ও তারিখ</b> ② স্কুল ছাড়ার <b>তারিখ</b> (যেমন: 20.04.2005 A.N.)। এই দুটি লিখলেই চলবে।');
+  move([f('prevNOC'),f('prevNOCAdmin')],noc.grid);
+  move([f('prevRelMemo'),f('prevRelAdmin'),f('prevRelease')],rel.grid);
+  more(rel,'ইস্তফা গৃহীত হওয়ার আদেশ আলাদা হলে এখানে লিখুন',[f('prevAcceptResign')]);
+  wrap.after(noc,rel); wrap.remove(); if(head&&head.tagName==='H4')head.textContent='C. NOC ও Release';
+  const lab=(id,t)=>{const g=group(f(id)); if(g){const l=g.querySelector('label'), bell=l.querySelector('.bn-bell'); l.textContent=t; if(bell)l.appendChild(bell);}};
+  lab('prevNOC','MC রেজোলিউশন নং ও তারিখ'); lab('prevNOCAdmin','প্রশাসকের আদেশ নং ও তারিখ');
+  lab('prevRelMemo','MC রেজোলিউশন নং ও তারিখ'); lab('prevRelAdmin','প্রশাসকের আদেশ নং ও তারিখ');
+  lab('prevRelease','ছাড়ার তারিখ ও সময়');
+}
+const list=$('schoolsContainer'), tidyAll=()=>list.querySelectorAll('.school-card').forEach(tidyCard);
+new MutationObserver(tidyAll).observe(list,{childList:true}); tidyAll();
+
+/* ---- 3. Sections 4 and 4A (NOC) ---- */
+function paintNoc(id,guide){const h=$(id); if(!h)return; const g=h.nextElementSibling; h.classList.add('nr-noc'); g.classList.add('nr-noc'); h.after(mk('p','nr-guide nr-noc',guide));}
+paintNoc('sec4','<b>বর্তমান স্কুল থেকে পরীক্ষায় বসার NOC:</b> পরীক্ষার নাম, HOI রিপোর্ট নং ও রেজোলিউশন/আদেশ নং লিখুন। NOC দরকার না হলে <b>Exam Reference</b> ঘরটি ফাঁকা রাখুন।');
+paintNoc('sec4b','<b>NOC চিঠি ও সার্ভিস সার্টিফিকেট:</b> মেমো নং ও তারিখ লিখুন। স্কুলের নাম ও চাকরির সময়কাল উপরের স্কুল কার্ড থেকে নিজে থেকেই আসবে।');
+const g4b=$('sec4b').parentNode && $('scFrom').closest('.grid-3');
+if(g4b){const d=mk('details','', '<summary style="cursor:pointer;font-weight:600;font-size:.85rem">সার্টিফিকেটের স্কুল বা তারিখ বদলাতে হলে (সাধারণত দরকার নেই)</summary>'), g=mk('div','grid-3'); d.style.gridColumn='1/-1'; d.appendChild(g); move(['scSchool','scFrom','scTo'],g); g4b.appendChild(d);}
+
+/* ---- 4. Section 5: Transfer modules ---- */
+const sg=$('relSchool').closest('.grid-3');
+const p1=panel('noc','ধাপ ১ — পরীক্ষার অনুমতি ও NOC','পরীক্ষার নাম, বিজ্ঞাপন নং ও শিক্ষকের আবেদনের তারিখ লিখুন। রেজোলিউশন নং ও তারিখ উপরের <b>স্কুল কার্ডেই</b> লিখতে হবে।');
+const p2=panel('rel','ধাপ ২ — পাশ করার পর Release','<b>Roll নম্বর পেয়ে পাশ করলে তবেই</b> পূরণ করুন: Roll নং, ফল, Release আবেদনের তারিখ ও নতুন স্কুলের নাম।');
+move(['relExamName','relExamDate','relAdvt','relApp1Date','relRetain','relReason','relReasonCustom','relRep1No'],p1.grid);
+move(['relExamNo','relResult','relApp2Date','relNewMode','relNewSchool','relRep2No'],p2.grid);
+sg.after(p1,p2);
+const extra=mk('div','nr-box'); extra.style.cssText='border-color:#cbd5e0;background:#f7fafc';
+more(extra,'অতিরিক্ত তথ্য (ঐচ্ছিক): বাংলা নাম, মিটিং, নতুন নিয়োগ, LPC',['relOldHoi','relOldPlace','relNameBn','relPostBn','relOldBn','relPresBn','relMtgTime','relMtgPlace','relNewOffer','relRecMemo','relJoinDate','relLpc','relHoiAccept','relReleaseOrderRef']);
+p2.after(extra);
+
+/* ---- 5. Section 6: release block ---- */
+const h=[...$('jlForm').querySelectorAll('h4')].find(x=>/Release/.test(x.textContent));
+if(h){let e=h.nextElementSibling; while(e&&e.tagName!=='H4'){e.classList.add('nr-rel'); e=e.nextElementSibling;}
+  h.after(mk('div','nr-guide','<b>বদলির কারণে Release:</b> কোন স্কুলে বদলি, বদলির আদেশ, কর্মীর আবেদনের তারিখ ও Release-এর তারিখ লিখুন। তারপর রেজোলিউশন/আদেশের নম্বর ও তারিখ দিন।'));}
 })();
 </script>
 
