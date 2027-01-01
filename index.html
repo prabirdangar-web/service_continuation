@@ -2709,19 +2709,22 @@ window.saveFormToCloud=function(){
   const name=($('teacherName').value||'').trim(); if(!name){msg('Enter the teacher name first.','#c53030');return;}
   const r=clean(collectFormData()); msg('Saving…');
   fbDb.collection(CLOUD_COLLECTION).doc('f_'+slug(name)).set({label:name,fields:r.fields,schoolCount:r.schoolCount,createdBy:u.uid,createdByEmail:u.email||null,updatedAt:firebase.firestore.FieldValue.serverTimestamp()})
-    .then(()=>{msg('Saved ✓ '+name,'#2f855a'); listSaved();}).catch(e=>msg('Save failed: '+e.message,'#c53030'));
+    .then(async()=>{msg('Saved ✓ '+name,'#2f855a'); chosen='P::f_'+slug(name); await listSaved();}).catch(e=>msg('Save failed: '+e.message,'#c53030'));
 };
 
 /* saved records appear in the same dropdown as the SB staff list */
-const sel=$('sbTeacher'); let saved=[], painting=false;
+const sel=$('sbTeacher'); let saved=[], painting=false, chosen='';
+/* keep the selected name when the list is rebuilt (after Save / refresh) */
+sel.addEventListener('change',()=>{chosen=sel.value;});
+const reselect=()=>{ if(chosen&&[...sel.options].some(o=>o.value===chosen)) sel.value=chosen; };
 function paint(force){
   if(painting)return; const old=sel.querySelector('optgroup[data-p]'); if(old&&!force)return;
   painting=true; if(old)old.remove();
   if(saved.length){const g=document.createElement('optgroup'); g.label='Saved Form P records'; g.dataset.p='1';
     saved.forEach(x=>{const o=document.createElement('option'); o.value='P::'+x.id; o.textContent=x.label; g.appendChild(o);}); sel.appendChild(g);}
-  painting=false;
+reselect(); painting=false;
 }
-new MutationObserver(()=>paint(false)).observe(sel,{childList:true});
+new MutationObserver(()=>{paint(false); reselect();}).observe(sel,{childList:true});
 async function listSaved(){
   const u=fbAuth.currentUser; if(!u){saved=[]; paint(true); return;}
   try{ const q=await fbDb.collection(CLOUD_COLLECTION).where('createdBy','==',u.uid).get();
