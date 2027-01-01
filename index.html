@@ -1317,7 +1317,8 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
                 <div class="form-group"><label>Mode of recruitment at this past school</label><select id="prevRecruit_${schoolCount}" onchange="prevCtlChange(${schoolCount})"><option value="COMM"${recruit==='COMM'?' selected':''}>Through Commission / Board (CSSC / SSC / WBRSSC / PSC)</option><option value="SELCOM"${recruit==='SELCOM'?' selected':''}>By that school's MC / Administrator — interview before its Selection Committee</option></select></div>
                 <div class="form-group"><label>School Name</label><input type="text" id="prevName_${schoolCount}" value="${schoolName}" placeholder="e.g., Jhilimili High School"></div>
                 <div class="form-group"><label>Designation & Subject</label><input type="text" id="prevPost_${schoolCount}" value="${post}" placeholder="e.g., Assistant Teacher"></div>
-                <div class="form-group prev-agency"><label>Recruitment Agency</label><input type="text" id="prevAgency_${schoolCount}" value="${agency}" placeholder="e.g., WBSSC / Managing Committee"></div>
+                <div class="form-group"><label>Subject &amp; Qualification at THIS school</label><input type="text" id="prevQual_${schoolCount}" placeholder="blank = same as present school"></div>
+            <div class="form-group prev-agency"><label>Recruitment Agency</label><input type="text" id="prevAgency_${schoolCount}" value="${agency}" placeholder="e.g., WBSSC / Managing Committee"></div>
                 <div class="form-group"><label>Service Period (From to To)</label><input type="text" id="prevPeriod_${schoolCount}" value="${period}" placeholder="e.g., 06.10.1997 to 20.04.2005"></div>
                 <div class="form-group"><label>Pay Scale at Joining</label><input type="text" id="prevJoinScale_${schoolCount}" value="${joinScale}" placeholder="e.g., Rs. 4650-10175/-"></div>
                 <div class="form-group"><label>Pay Scale Last Held (LPC)</label><input type="text" id="prevLastScale_${schoolCount}" value="${lastScale}" placeholder="e.g., Rs. 7100-37600/- + GP 4100/-"></div>
@@ -1689,7 +1690,7 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
             addEnc(`prevLPC_${idx}`, `Last Pay Certificate (LPC) / Pay Drawn Certificate issued by <strong>${name}</strong>.`);
 
             const x = k => ((card.querySelector(`[id^="${k}_"]`) || {}).value || '').trim();
-            const ex = { jd: x('prevJoinDate'), relPost: x('prevRelPost'), resign: x('prevResignDate'), lien: x('prevLien'), lienEnd: x('prevLienEnd'), revert: x('prevRevert'), proper: x('prevProper'), fund: x('prevFund'), fundTr: x('prevFundTransfer'), pension: x('prevPension') };
+            const ex = { jd: x('prevJoinDate'), relPost: x('prevRelPost'), qual: x('prevQual'), resign: x('prevResignDate'), lien: x('prevLien'), lienEnd: x('prevLienEnd'), revert: x('prevRevert'), proper: x('prevProper'), fund: x('prevFund'), fundTr: x('prevFundTransfer'), pension: x('prevPension') };
 
             schoolsData.push({ ex, idx, name, post, agency, period, jScale, lScale, appr, joinOrder, confirm, noc, relMemo, acceptResign, release, ctl, sel });
         });
@@ -1753,7 +1754,7 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
                     </thead>
                     <tr><td style="width:4%;">i</td><td style="width:61%;">Recruiting procedure- whether through PSC/WBCSSC/CSC or any other organization</td><td style="width:20%;">${agency}</td><td style="width:15%;">${enc(`prevAppr_${idx}`)}</td></tr>
                     <tr><td>ii</td><td>Appointing Authority/Head of Office</td><td>${ci.auth} / HOI, ${name}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
-                    <tr><td>iii</td><td>Joined in the post of (Designation)</td><td>${post}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
+                    <tr><td>iii</td><td>Joined in the post of (Designation)</td><td>${post}${ex.qual ? ' (' + ex.qual + ')' : ''}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
                     <tr><td>iv</td><td>Date of Joining</td><td>${joinDatePart}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
                     <tr><td>v</td><td>Pay scale in the post of joining</td><td>${jScale}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
                     <tr><td>vi</td><td>Joining Order Order No.:- Date:-</td><td>Order No.: ${joinOrder}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
@@ -2480,12 +2481,12 @@ const SEC=$('relSection');
 function schools(){return [...document.querySelectorAll('[id^="prevName_"]')].map(e=>({n:e.id.split('_')[1],name:e.value}));}
 function fillSel(){const s=$('relSchool'), cur=s.value; s.innerHTML=schools().map(o=>`<option value="${o.n}">${E(o.name||('Previous school '+o.n))}</option>`).join('')||'<option value="">— add a previous school above —</option>'; if(s.dataset.manual==='1'&&cur&&[...s.options].some(o=>o.value===cur)) s.value=cur; else if(s.options.length) s.selectedIndex=s.options.length-1;}
 function sd(){const n=V('relSchool'), g=k=>V(k+'_'+n); const per=g('prevPeriod'), pp=per.split(/\s+to\s+/i);
- return {name:g('prevName'),post:g('prevPost'),agency:g('prevAgency'),from:(pp[0]||'').trim(),to:(pp[1]||'').trim(),per,js:g('prevJoinScale'),ls:g('prevLastScale'),appr:g('prevAppr'),noc:g('prevNOC'),rel:g('prevRelease')};}
+ return {name:g('prevName'),post:g('prevPost'),qual:g('prevQual'),agency:g('prevAgency'),from:(pp[0]||'').trim(),to:(pp[1]||'').trim(),per,js:g('prevJoinScale'),ls:g('prevLastScale'),appr:g('prevAppr'),noc:g('prevNOC'),rel:g('prevRelease')};}
 function schoolList(){let dl=$('relSchoolList'); if(!dl){dl=document.createElement('datalist'); dl.id='relSchoolList'; document.body.appendChild(dl); const ni=$('relNewSchool'); if(ni) ni.setAttribute('list','relSchoolList');}
  const sel=V('relSchool'); const names=[V('presentSchool')]; schools().forEach(o=>{ if(o.n!==sel) names.push(o.name); }); names.push(V('ns_name'));
  dl.innerHTML=[...new Set(names.map(x=>(x||'').trim()).filter(Boolean))].map(n=>`<option value="${E(n).replace(/"/g,'&quot;')}">`).join('');}
 function dash(){fillSel(); schoolList(); const s=sd(), box=$('relDash'); const it=(k,v)=>`<div class="rd"><span>${k}</span><b>${v?E(v):'—'}</b></div>`;
- box.innerHTML=it('Exam No.',V('relExamNo'))+it('Exam',V('relExamName'))+it('Post served',s.post)+it('Served from',s.from)+it('Served to',s.to||'(continuing)')+it('Subject / Qualification',V('subjectQual'))+it('Approval',s.appr)+it('Pay scale (joining)',s.js)+it('Pay scale (last)',s.ls)+it('Previous school',s.name);}
+ box.innerHTML=it('Exam No.',V('relExamNo'))+it('Exam',V('relExamName'))+it('Post served',s.post)+it('Served from',s.from)+it('Served to',s.to||'(continuing)')+it('Subject / Qualification',s.qual||V('subjectQual'))+it('Approval',s.appr)+it('Pay scale (joining)',s.js)+it('Pay scale (last)',s.ls)+it('Previous school',s.name);}
 SEC.addEventListener('change',e=>{if(e.target&&e.target.id==='relSchool')e.target.dataset.manual='1';}); SEC.addEventListener('input',dash); SEC.addEventListener('change',dash); document.addEventListener('click',e=>{if(e.target.closest('#addSchoolBtn,.btn-remove'))setTimeout(dash,50);});
 window.loadKabitaSample=()=>{
  if(!schools().length || !schools().some(o=>/manbazar/i.test(o.name))) addSchoolField({name:"Manbazar Girls' High School (H.S.), P.O. Manbazar, Dist. Purulia",post:'Assistant Teacher (History)',agency:'Managing Committee',period:'12.12.1994 to 19.09.2007',joinScale:'',lastScale:'',appr:'Memo No. 3391(4)/1 dated 12.12.1994 (D.I. of Schools (S.E.), Purulia)',joinOrder:'',confirm:'',noc:'Res. dated 28.10.2005 / Ref. mghs/nos/01/06 dated 14.07.2006',relMemo:'Ref. mghs/rls/01/07 dated 19.09.2007',acceptResign:'Resignation dated 14.09.2007 accepted by M.C. on 19.09.2007',relDate:'19.09.2007 (A.N.)'});
@@ -2510,7 +2511,7 @@ const sig=(t1,t2)=>`<div style="text-align:right;margin-top:30px">______________
 const tbl=(o)=>`<table class="doc-table" style="width:100%;border-collapse:collapse;margin:8px 0">${o.map(r=>`<tr><td style="border:1px solid #000;padding:3px 6px;width:34%"><strong>${r[0]}</strong></td><td style="border:1px solid #000;padding:3px 6px">${r[1]}</td></tr>`).join('')}</table>`;
 
 function build(){
- const s=sd(), P=pron(), nm=E(V('teacherName')||'[Teacher]'), subj=D(V('subjectQual')), exam=D(V('relExamName')), eno=D(V('relExamNo')), edt=D(V('relExamDate'));
+ const s=sd(), P=pron(), nm=E(V('teacherName')||'[Teacher]'), subj=D(s.qual||V('subjectQual')), exam=D(V('relExamName')), eno=D(V('relExamNo')), edt=D(V('relExamDate'));
  const old=D(s.name), place=D(V('relOldPlace')), hoi=V('relOldHoi')||'Head of Institution', adm=V('prevCtl_'+V('relSchool'))==='ADMIN', keep=V('relRetain')!=='NO';
  const post=D(s.post), from=D(s.from), appr=D(s.appr), scale=D([s.js,s.ls].filter(Boolean).join(' → ')), nw=D(V('relNewSchool')), nwTxt=V('relNewMode')==='CURRENT'?'my present school':'the next school';
  const a1=D(V('relApp1Date')), a2=D(V('relApp2Date')), rd=D((s.rel||V('relRelDate')).replace(/\s*\(?\s*A\.?\s*N\.?\s*\)?\s*$/i,'')), res=D(V('relResult')), offer=D(V('relNewOffer'));
@@ -2970,7 +2971,7 @@ const save=()=>{if(!cur)return;const o={};ids().forEach(i=>o[i]=$(i).value);stor
 function schools(){const a=[['P',(V('presentSchool')||'Present school')+' (present school)']];document.querySelectorAll('[id^="prevName_"]').forEach(e=>{const n=e.id.split('_')[1];a.push([n,(e.value||'Past school')+' (past school #'+n+')']);});return a;}
 function fill(){const s=$('jlSchool'),c=s.value;s.innerHTML=schools().map(x=>`<option value="${x[0]}">${E(x[1])}</option>`).join('');if(c&&[...s.options].some(o=>o.value===c))s.value=c;}
 function src(k){if(k==='P'){const h=V('hoiStatus');return{name:V('presentSchool'),post:V('teacherDesg'),jd:V('presentJoinDate'),appr:V('presentAppr'),ctl:V('adminType'),hoi:h,place:[V('poName'),V('district')].filter(Boolean).join(', '),offer:V('csscLetter')||V('apptLetter'),rel:''};}
- const g=x=>V(x+'_'+k);return{name:g('prevName'),post:g('prevPost'),jd:(g('prevPeriod').split(/\s+to\s+/i)[0]||'').trim(),appr:g('prevAppr'),ctl:g('prevCtl')||'MC',hoi:'',place:'',offer:g('prevJoinOrder'),rel:g('prevRelease')};}
+ const g=x=>V(x+'_'+k);return{name:g('prevName'),post:g('prevPost')+(g('prevQual')?' ('+g('prevQual')+')':''),jd:(g('prevPeriod').split(/\s+to\s+/i)[0]||'').trim(),appr:g('prevAppr'),ctl:g('prevCtl')||'MC',hoi:'',place:'',offer:g('prevJoinOrder'),rel:g('prevRelease')};}
 function load(k){cur=k;const first=!store[k],o=store[k]||{};ids().forEach(i=>{const e=$(i);e.value=o[i]!==undefined?o[i]:(e.tagName==='SELECT'?e.options[0].value:'');});
  const s=src(k);[['jlJoinDate',s.jd],['jlApprRef',s.appr],['jlOfferRef',s.offer],['jlPlace',s.place],['jlRelDate',s.rel]].forEach(([i,v])=>{if(!$(i).value&&v)$(i).value=v;});
  if(first&&[...$('jlHoi').options].some(o=>o.value===s.hoi))$('jlHoi').value=s.hoi; ud();}
@@ -3228,5 +3229,67 @@ if(h){let e=h.nextElementSibling; while(e&&e.tagName!=='H4'){e.classList.add('nr
 })();
 </script>
 
+<script>
+/* Qualification entry helper: choose degree + subject and press Add (box stays editable) */
+(function(){
+const DEG=['B.A. (Pass)','B.A. (Hons.)','B.Sc. (Pass)','B.Sc. (Hons.)','B.Com. (Pass)','B.Com. (Hons.)','M.A.','M.Sc.','M.Com.','B.Ed.','M.Ed.','D.El.Ed.','B.P.Ed.','B.Lib.','Ph.D.','H.S.','Madhyamik'];
+function add(inp){
+  if(inp.dataset.qb)return; inp.dataset.qb='1';
+  const box=document.createElement('div'); box.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:4px';
+  const sel=document.createElement('select'); sel.style.cssText='flex:1 1 110px;width:auto';
+  ['Degree…'].concat(DEG).forEach((d,i)=>{const o=document.createElement('option');o.value=i?d:'';o.textContent=d;sel.appendChild(o);});
+  const sub=document.createElement('input'); sub.type='text'; sub.placeholder='Subject (optional)'; sub.style.cssText='flex:1 1 110px;width:auto';
+  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='padding:4px 10px;cursor:pointer';b.onclick=f;box.appendChild(b);};
+  const set=v=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));};
+  box.append(sel,sub);
+  mk('+ Add',()=>{if(!sel.value){alert('Select a degree first.');return;} const q=sel.value+(sub.value.trim()?' ('+sub.value.trim()+')':''); set(inp.value.trim()?inp.value.trim()+', '+q:q); sel.value=''; sub.value='';});
+  mk('Clear',()=>set(''));
+  inp.after(box);
+}
+const scan=()=>document.querySelectorAll('#subjectQual,[id^="prevQual_"]').forEach(add);
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true}); scan();
+})();
+</script>
+<style>
+.cmp-t{grid-column:1/-1;width:100%;border-collapse:collapse;font-size:.85rem}
+.cmp-t th,.cmp-t td{border:1px solid #cbd5e0;padding:3px 4px;text-align:left}
+.cmp-t input{width:100%;box-sizing:border-box;margin:0;padding:4px 6px}
+.na-lock{background:#e2e8f0!important;color:#718096;cursor:not-allowed}
+</style>
+<script>
+/* Compact No./Date table for letters + lock fields that do not apply to the managing authority */
+(function(){
+const g=id=>document.getElementById(id), val=id=>(g(id)||{}).value||'';
+const form=g('jlForm'); if(!form)return;
+const ROWS=[['J','Joining'],['C','Confirmation'],['R','Release']];
+const t=document.createElement('table'); t.className='cmp-t';
+t.innerHTML='<thead><tr><th>Approval</th><th class="h-mt"></th><th class="h-rs"></th><th>Date</th></tr></thead><tbody></tbody>';
+ROWS.forEach(([k,name])=>{const tr=document.createElement('tr'); tr.innerHTML='<td><b>'+name+'</b></td>';
+  ['Mtg','Res','Date'].forEach(f=>{const td=document.createElement('td'),e=g('jl'+k+f); if(e){const old=e.closest('.form-group'); e.placeholder=f==='Date'?'DD.MM.YYYY':''; td.appendChild(e); if(old)old.remove();} tr.appendChild(td);});
+  t.tBodies[0].appendChild(tr);});
+form.appendChild(t);
+[...form.querySelectorAll('h4')].forEach(h=>{if(/Confirmation approval/.test(h.textContent))h.textContent='2. Confirmation';});
+function lock(id,off,why){const e=g(id); if(!e)return;
+  if(e.dataset.ph===undefined)e.dataset.ph=e.placeholder||'';
+  e.disabled=off; e.classList.toggle('na-lock',off); e.title=off?why:'';
+  if(e.tagName==='INPUT')e.placeholder=off?'🔒 N/A':e.dataset.ph;}
+const isAdm=c=>c==='ADMIN';
+function apply(){
+  const k=val('jlSchool')||'P'; let c=val('jlCtl');
+  if(!c||c==='AUTO') c=(k==='P'?val('adminType'):val('prevCtl_'+k))||'MC';
+  const a=isAdm(c);
+  t.querySelector('.h-mt').textContent=a?'HOI Report No.':'Meeting No.';
+  t.querySelector('.h-rs').textContent=a?'Administrator Order No.':'Resolution No.';
+  ['jlPresBn','jlMtgPlace','jlMtgTime'].forEach(i=>lock(i,a,'No meeting under an Administrator'));
+  const noProb=val('jlProb')==='0';
+  ['jlCMtg','jlCRes','jlCDate','jlConfDue'].forEach(i=>lock(i,noProb,'No probation, so no confirmation'));
+  const n=val('relSchool'), ra=isAdm(val('prevCtl_'+n));
+  ['relMtgTime','relMtgPlace'].forEach(i=>lock(i,ra,'No meeting under an Administrator'));
+}
+const later=()=>{setTimeout(apply,150);setTimeout(apply,900);};
+['change','click','input'].forEach(ev=>document.addEventListener(ev,later,true));
+later();
+})();
+</script>
 </body>
 </html>
