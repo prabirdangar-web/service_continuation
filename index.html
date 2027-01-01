@@ -1337,6 +1337,20 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
                 <div class="form-group"><label>Acceptance of Resignation (blank = same as Release Order)</label><input type="text" id="prevAcceptResign_${schoolCount}" value="${acceptResign}" placeholder="e.g., Res. No. 04 dated 12.03.2005"></div>
                 <div class="form-group"><label>Release Date & Time</label><input type="text" id="prevRelease_${schoolCount}" value="${relDate}" placeholder="e.g., 20.04.2005 (A.N.)"></div>
             </div>
+<h4 class="pc-h">D. Other Annexure 'P' particulars (blank = filled automatically)</h4>
+<div class="grid-3">
+<div class="form-group"><label>Date of Joining there</label><input type="text" id="prevJoinDate_${schoolCount}" placeholder="e.g., 06.10.1997"></div>
+<div class="form-group"><label>Post held when released</label><input type="text" id="prevRelPost_${schoolCount}" placeholder="blank = post of joining"></div>
+<div class="form-group"><label>Date of Resignation</label><input type="text" id="prevResignDate_${schoolCount}" placeholder="blank = release date"></div>
+<div class="form-group"><label>Lien allowed on the post there?</label><select id="prevLien_${schoolCount}"><option value="">Auto / No</option><option value="Yes">Yes</option><option value="No">No</option><option value="Not Applicable">Not Applicable</option></select></div>
+<div class="form-group"><label>Order terminating lien (No. &amp; date)</label><input type="text" id="prevLienEnd_${schoolCount}" placeholder="if not reverted"></div>
+<div class="form-group"><label>If reverted: was it within lien period?</label><input type="text" id="prevRevert_${schoolCount}" placeholder="Yes / No / date of reversion"></div>
+<div class="form-group"><label>Applied through proper channel for next post?</label><select id="prevProper_${schoolCount}"><option value="">Auto (Yes if NOC entered)</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+<div class="form-group"><label>Provident Fund there</label><select id="prevFund_${schoolCount}"><option value="">As per present status</option><option value="G.P.F.">G.P.F.</option><option value="C.P.F.">C.P.F.</option><option value="None">None</option></select></div>
+<div class="form-group"><label>PF transfer details (amount / challan / memo &amp; date)</label><input type="text" id="prevFundTransfer_${schoolCount}" placeholder="if transferred"></div>
+<div class="form-group"><label>Pension Rules / Scheme</label><input type="text" id="prevPension_${schoolCount}" placeholder="blank = DCRB Scheme 1981"></div>
+</div>
+
         `;
         container.appendChild(card);
         prevCtlChange(schoolCount);
@@ -1674,7 +1688,10 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
             addEnc(`prevContinuous_${idx}`, `Certificate of Continuous & Satisfactory Service from <strong>${name}</strong>.`);
             addEnc(`prevLPC_${idx}`, `Last Pay Certificate (LPC) / Pay Drawn Certificate issued by <strong>${name}</strong>.`);
 
-            schoolsData.push({ idx, name, post, agency, period, jScale, lScale, appr, joinOrder, confirm, noc, relMemo, acceptResign, release, ctl, sel });
+            const x = k => ((card.querySelector(`[id^="${k}_"]`) || {}).value || '').trim();
+            const ex = { jd: x('prevJoinDate'), relPost: x('prevRelPost'), resign: x('prevResignDate'), lien: x('prevLien'), lienEnd: x('prevLienEnd'), revert: x('prevRevert'), proper: x('prevProper'), fund: x('prevFund'), fundTr: x('prevFundTransfer'), pension: x('prevPension') };
+
+            schoolsData.push({ ex, idx, name, post, agency, period, jScale, lScale, appr, joinOrder, confirm, noc, relMemo, acceptResign, release, ctl, sel });
         });
 
         addEnc('presentAppt', `Attested copy of Appointment Letter & Joining Report in ${presentSchool}.`);
@@ -1694,7 +1711,7 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
         // ---- PASS 2: build the narrative / summary table / Annexure 'P' service tables / Part-II rows,
         // now citing the real Sl No of the matching enclosure in each "Documentary Evidence" column. ----
         schoolsData.forEach(s => {
-            const { idx, name, post, agency, period, jScale, lScale, appr, joinOrder, confirm, noc, relMemo, acceptResign, release, ctl, sel } = s;
+            const { ex, idx, name, post, agency, period, jScale, lScale, appr, joinOrder, confirm, noc, relMemo, acceptResign, release, ctl, sel } = s;
             const ci = ctlInfo(ctl);
 
             applicantNarrativeHTML += `
@@ -1716,10 +1733,11 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
             // The 3rd column is the item's own answer; the 4th column is the real Sl No of the matching
             // enclosure in the HOI's covering letter (an em-dash where no such enclosure applies).
             const svcLabel = idx === 1 ? '1ST' : idx === 2 ? '2ND' : idx === 3 ? '3RD' : `${idx}TH`;
-            const joinDatePart = (period.includes('to') ? period.split('to')[0] : period).trim();
-            const channelApplied = !!noc;
-            const gpfCovered = /g\.?p\.?f/i.test(gpfStatus);
-            const cpfCovered = /c\.?p\.?f/i.test(gpfStatus);
+            const joinDatePart = ex.jd || (period.includes('to') ? period.split('to')[0] : period).trim();
+            const channelApplied = ex.proper ? ex.proper === 'Yes' : !!noc;
+            const fund = ex.fund || gpfStatus;
+            const gpfCovered = /g\.?p\.?f/i.test(fund);
+            const cpfCovered = /c\.?p\.?f/i.test(fund);
             annexurePrevSchoolsHTML += `
                 <div class="sec-head" style="font-weight:bold; text-align:center; background:#f0f0f0; border:1px solid #000; padding:2px; margin-top:6px; font-size:9pt;">
                     DETAILS OF ${svcLabel} SERVICE (${name.toUpperCase()})
@@ -1739,19 +1757,19 @@ select.ps-pick{margin-top:6px;width:100%;font-size:.92em;cursor:pointer}
                     <tr><td>iv</td><td>Date of Joining</td><td>${joinDatePart}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
                     <tr><td>v</td><td>Pay scale in the post of joining</td><td>${jScale}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
                     <tr><td>vi</td><td>Joining Order Order No.:- Date:-</td><td>Order No.: ${joinOrder}</td><td>${enc(`prevAppr_${idx}`)}</td></tr>
-                    <tr><td>vii</td><td>Released from the post of (Designation)</td><td>${post}</td><td>${enc(`prevRelease_${idx}`)}</td></tr>
+                    <tr><td>vii</td><td>Released from the post of (Designation)</td><td>${ex.relPost || post}</td><td>${enc(`prevRelease_${idx}`)}</td></tr>
                     <tr><td>viii</td><td>Pay scale in the post held last</td><td>${lScale}</td><td>${enc(`prevLPC_${idx}`)}</td></tr>
-                    <tr><td>ix</td><td>Date of Resignation</td><td>${release}</td><td>${enc(`prevRelease_${idx}`)}</td></tr>
+                    <tr><td>ix</td><td>Date of Resignation</td><td>${ex.resign || release}</td><td>${enc(`prevRelease_${idx}`)}</td></tr>
                     <tr><td>x</td><td>Acceptance of Resignation</td><td>Accepted by the ${ci.auth} vide: ${acceptResign}</td><td>${enc(`prevRelease_${idx}`)}</td></tr>
-                    <tr><td>xi</td><td>Whether allowed lien in the post of 1<sup>st</sup> service</td><td>${de(false)}</td><td>—</td></tr>
-                    <tr><td>xii</td><td>If the incumbent did not revert to the parent office, then order of termination of lien</td><td>Not Applicable</td><td>—</td></tr>
-                    <tr><td>xiii</td><td>If the incumbent reverted to the parent office, whether that reversion took place within lien period</td><td>Not Applicable</td><td>—</td></tr>
+                    <tr><td>xi</td><td>Whether allowed lien in the post of 1<sup>st</sup> service</td><td>${ex.lien === 'Not Applicable' ? ex.lien : de(ex.lien === 'Yes')}</td><td>—</td></tr>
+                    <tr><td>xii</td><td>If the incumbent did not revert to the parent office, then order of termination of lien</td><td>${ex.lienEnd || 'Not Applicable'}</td><td>—</td></tr>
+                    <tr><td>xiii</td><td>If the incumbent reverted to the parent office, whether that reversion took place within lien period</td><td>${ex.revert || 'Not Applicable'}</td><td>—</td></tr>
                     <tr><td>xiv</td><td>Whether applied through proper channel for 2<sup>nd</sup> service</td><td>${de(channelApplied)}</td><td>${channelApplied ? enc(`prevNOC_${idx}`) : '—'}</td></tr>
-                    <tr><td>xv</td><td>Whether competent authority accorded permission to such application for new post</td><td>${channelApplied ? `Granted by the ${ci.auth} vide: ${noc}` : de(false)}</td><td>${channelApplied ? enc(`prevNOC_${idx}`) : '—'}</td></tr>
-                    <tr><td>xvi</td><td>Whether under C.P.F./G.P.F.</td><td>${gpfStatus}</td><td>${enc('serviceBook')}</td></tr>
-                    <tr><td>xvii</td><td>If covered under G.P.F., whether G.P.F. amount had been transferred to the office of the 2<sup>nd</sup> service</td><td>${de(gpfCovered)}</td><td>${gpfCovered ? enc('serviceBook') : '—'}</td></tr>
-                    <tr><td>xviii</td><td>If covered under C.P.F., whether C.P.F. (employer's share) along with interest as applicable had been transferred to the office of the 2<sup>nd</sup> service in the Govt. Exchequer</td><td>${de(cpfCovered)}</td><td>${cpfCovered ? enc('serviceBook') : '—'}</td></tr>
-                    <tr><td>xix</td><td>Pension Rules/Scheme applicable</td><td>DCRB Scheme 1981</td><td>${enc('serviceBook')}</td></tr>
+                    <tr><td>xv</td><td>Whether competent authority accorded permission to such application for new post</td><td>${noc ? `Granted by the ${ci.auth} vide: ${noc}` : de(false)}</td><td>${channelApplied ? enc(`prevNOC_${idx}`) : '—'}</td></tr>
+                    <tr><td>xvi</td><td>Whether under C.P.F./G.P.F.</td><td>${fund}</td><td>${enc('serviceBook')}</td></tr>
+                    <tr><td>xvii</td><td>If covered under G.P.F., whether G.P.F. amount had been transferred to the office of the 2<sup>nd</sup> service</td><td>${de(gpfCovered)}${gpfCovered && ex.fundTr ? ' (' + ex.fundTr + ')' : ''}</td><td>${gpfCovered ? enc('serviceBook') : '—'}</td></tr>
+                    <tr><td>xviii</td><td>If covered under C.P.F., whether C.P.F. (employer's share) along with interest as applicable had been transferred to the office of the 2<sup>nd</sup> service in the Govt. Exchequer</td><td>${de(cpfCovered)}${cpfCovered && ex.fundTr ? ' (' + ex.fundTr + ')' : ''}</td><td>${cpfCovered ? enc('serviceBook') : '—'}</td></tr>
+                    <tr><td>xix</td><td>Pension Rules/Scheme applicable</td><td>${ex.pension || 'DCRB Scheme 1981'}</td><td>${enc('serviceBook')}</td></tr>
                 </table>
                 <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:9.5pt;">
                     <div><strong>Signature of the Applicant</strong> _______________________</div>
@@ -2769,6 +2787,8 @@ function collectMode(){
   ['hoiStatus','adminType','presidentStatus','secyStatus'].forEach(id=>{const g=$(id)&&$(id).closest('.form-group'); if(g)g.style.display='none';});
   ['sec2','sec4'].forEach(id=>{let e=$(id); const end=$(id==='sec2'?'sec3':'genBtn'); while(e&&e!==end){const n=e.nextElementSibling; e.style.display='none'; e=n;}});
   $('genBtn').style.display='none';
+  /* staff get the transfer modules (sections 5 and 6) exactly as on the main page */
+  ['relSection','jlSection'].forEach(id=>{const e=$(id); if(e)e.style.display='';});
   document.getElementById('addSchoolBtn').addEventListener('click',()=>setTimeout(()=>{
     const n=document.querySelectorAll('.school-card').length; ['prevJoinScale_','prevLastScale_','prevAgency_'].forEach(k=>{const e=$(k+n); if(e)e.value='';}); },0));
   const box=document.createElement('div'); box.style.marginTop='15px';
@@ -2810,7 +2830,7 @@ presentJoinDate:'এই (বর্তমান) বিদ্যালয়ে �
 presentPayScale:'এই বিদ্যালয়ে যোগদানের সময়ের বেতনক্রম।',
 presentAgency:'নিয়োগকারী সংস্থা (যেমন: School Managing Committee / WBSSC)।',
 csscLetter:'ঐচ্ছিক — সুপারিশপত্রের নম্বর ও তারিখ।',apptLetter:'ঐচ্ছিক — নিয়োগপত্রের নম্বর ও তারিখ।',
-prevName:'আগের বিদ্যালয়ের পূর্ণ নাম ও ঠিকানা লিখুন।',prevPost:'আগের বিদ্যালয়ে আপনার পদ ও বিষয়।',
+prevJoinDate:'ওই বিদ্যালয়ে যোগদানের তারিখ — DD.MM.YYYY।',prevRelPost:'ছাড়ার সময় যে পদে ছিলেন — একই পদ হলে ফাঁকা রাখুন।',prevResignDate:'ইস্তফার তারিখ — ছাড়ার তারিখের সমান হলে ফাঁকা রাখুন।',prevLien:'ওই পদে লিয়েন (Lien) দেওয়া হয়েছিল কি না।',prevLienEnd:'লিয়েন বাতিলের আদেশ নম্বর ও তারিখ — না থাকলে ফাঁকা রাখুন।',prevRevert:'আগের পদে ফিরে গিয়ে থাকলে লিয়েন কালের মধ্যে ফিরেছিলেন কি না।',prevProper:'যথাযথ কর্তৃপক্ষের মাধ্যমে পরের চাকরির আবেদন করেছিলেন কি না।',prevFund:'ওই বিদ্যালয়ে G.P.F. না C.P.F. ছিল।',prevFundTransfer:'PF-এর টাকা স্থানান্তরিত হলে পরিমাণ / চালান / মেমো নম্বর ও তারিখ।',prevPension:'জানা না থাকলে ফাঁকা রাখুন।',prevName:'আগের বিদ্যালয়ের পূর্ণ নাম ও ঠিকানা লিখুন।',prevPost:'আগের বিদ্যালয়ে আপনার পদ ও বিষয়।',
 prevAgency:'আগের বিদ্যালয়ে নিয়োগকারী সংস্থা।',prevPeriod:'কবে থেকে কবে পর্যন্ত চাকরি করেছেন (যেমন: 06.10.1997 to 20.04.2005)।',
 prevJoinScale:'আগের বিদ্যালয়ে যোগদানের সময়ের বেতনক্রম।',prevLastScale:'ছাড়ার সময়ের শেষ বেতনক্রম (LPC অনুযায়ী)।',
 prevAppr:'ডি.আই. অনুমোদন মেমো নম্বর ও তারিখ।',prevJoinOrder:'যোগদান আদেশের নম্বর ও তারিখ — ফাঁকা রাখলে অনুমোদন মেমোই ধরা হবে।',
@@ -2824,7 +2844,6 @@ const css=document.createElement('style'); css.textContent=`.bn-bell{display:inl
 .bn-bell:hover::after,.bn-bell:focus::after{content:attr(data-tip);position:absolute;left:0;top:1.5em;z-index:50;width:260px;max-width:70vw;background:#1a202c;color:#fff;padding:8px 10px;border-radius:6px;font-size:.8rem;font-weight:400;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:normal}
 .bn-pend input,.bn-pend select{background:#fffaf0;border-style:dashed}.bn-pend label{color:#b7791f}
 .bn-banner{background:#ebf8ff;border:1px solid #90cdf4;border-left:5px solid #2b6cb0;border-radius:6px;padding:12px 15px;margin:0 0 14px;font-size:.92rem;line-height:1.7}
-.collect-mode #wordBar,.collect-mode #wbFab{display:none!important}.collect-mode .tab-nav .tab-btn:not([data-tab=doc5]){display:none!important}
 .bn-miss{color:#c53030;font-weight:700}`; document.head.appendChild(css);
 function tipFor(id){return PENDING.includes(id)?PTIP:(TIP[id]||TIP[id.split('_')[0]]);}
 function decorate(root){root.querySelectorAll('.form-group').forEach(fg=>{ if(fg.querySelector('.bn-bell'))return; const inp=fg.querySelector('input,select'), lb=fg.querySelector('label'); if(!inp||!lb)return;
@@ -2865,7 +2884,7 @@ if(COLLECT) window.addEventListener('load',()=>setTimeout(collectUI,1000));
 const $=id=>document.getElementById(id), sec=$('relSection');
 const ids=()=>[...sec.querySelectorAll('input[id],select[id]')].map(e=>e.id).filter(i=>i!=='relSchool'&&i!=='relStoreJson');
 let store={}, cur=null;
-function save(){ if(!cur)return; const o={}; ids().forEach(i=>o[i]=$(i).value); store[cur]=o; $('relStoreJson').value=JSON.stringify(store); }
+function save(){ if(!cur) cur=$('relSchool').value; if(!cur)return; const o={}; ids().forEach(i=>o[i]=$(i).value); store[cur]=o; $('relStoreJson').value=JSON.stringify(store); }
 function load(n){ cur=n; const o=store[n]||{}; ids().forEach(i=>{const e=$(i); e.value=o[i]!==undefined?o[i]:(e.tagName==='SELECT'?e.options[0].value:''); }); if(window.dash)dash(); }
 sec.addEventListener('input',e=>{ if(e.target.id!=='relSchool') save(); });
 sec.addEventListener('change',e=>{ if(e.target.id==='relSchool'){ load(e.target.value); } else save(); });
